@@ -1,0 +1,40 @@
+# Imágenes y discos de VMs
+*.iso
+*.img
+*.bz2
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.ova
+*.ovf
+
+# Secretos
+.env
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+*credentials*
+secrets.*
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+
+# Ansible
+*.retry
+vault-pass*
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Contexto local de Claude Code (no se publica)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
