@@ -16,7 +16,7 @@ Laboratorio personal donde armo y documento, paso a paso, la infraestructura de 
 
 | Lab | Qué demuestra | Estado |
 | --- | --- | --- |
-| [01 · Red segmentada](01-red-segmentada/) | Firewall OPNsense con LAN y DMZ, reglas entre zonas y un Ubuntu Server endurecido | En curso |
+| [01 · Red segmentada](01-red-segmentada/) | Firewall OPNsense con LAN y DMZ, reglas entre zonas y un Ubuntu Server endurecido | Terminado |
 | [02 · Servicios y monitoreo](02-servicios-monitoreo/) | Docker Compose, DNS interno, proxy inverso, Prometheus + Grafana y alertas | Pendiente |
 | [03 · Seguridad y SIEM](03-seguridad-siem/) | Active Directory, Wazuh y detección de ataques simulados | Pendiente |
 | [04 · Automatización y cloud](04-automatizacion-cloud/) | Ansible e infraestructura como código con Terraform en AWS | Pendiente |
