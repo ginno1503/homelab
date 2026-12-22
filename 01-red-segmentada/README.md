@@ -1,6 +1,6 @@
 # Lab 1 · Red segmentada
 
-> **Estado:** firewall y segmentación terminados y probados. En curso: hardening del servidor Ubuntu.
+> **Estado:** terminado y probado.
 
 ## Objetivo
 
@@ -45,6 +45,20 @@ VirtualBox 7.2 · OPNsense 26.7 · Ubuntu Server 26.04 LTS · Kali Linux 2026.3
 
 ![Reglas de la DMZ](capturas/07-reglas-dmz.png)
 
+### Hardening del servidor
+
+El firewall filtra lo que cruza entre redes, pero no el tráfico dentro de la misma DMZ. Por eso el servidor tiene además sus propias defensas:
+
+| Medida | Configuración | Motivo |
+| --- | --- | --- |
+| SSH | Solo con clave Ed25519, sin `root` y solo para el usuario de administración | La fuerza bruta de contraseñas deja de servir |
+| `ufw` | Entrada bloqueada por defecto; puerto 22 abierto solo a la LAN | Protege también frente a otros equipos de la DMZ |
+| `fail2ban` | 3 fallos en 10 minutos bloquean la IP durante 10 minutos | Frena a quien insiste y deja registro |
+| `unattended-upgrades` | Revisión e instalación diarias | Los parches de seguridad no dependen de que alguien se acuerde |
+| Backup con `cron` | Diario, con retención de 7 días: [`backup-config.sh`](scripts/backup-config.sh) | Permite recuperar la configuración |
+
+SSH sigue en el puerto 22: solo se accede desde la LAN y con clave, así que cambiarlo no sumaría una protección real.
+
 ## Pruebas
 
 | Desde | Hacia | Esperado | Resultado |
@@ -69,6 +83,35 @@ La LAN llega a la DMZ y recibe la respuesta, pero la DMZ no puede iniciar la con
 
 ![Log de bloqueos](capturas/10-log-bloqueos.png)
 
+### Hardening
+
+| Prueba | Resultado |
+| --- | --- |
+| SSH con clave | Entra |
+| SSH sin clave | `Permission denied (publickey)` |
+| Escaneo con `nmap` desde la LAN | 22 abierto; 80 y 443 filtrados |
+| Intentos repetidos con un usuario inexistente | `fail2ban` bloquea la IP |
+| Backup programado | `cron` lo ejecuta solo |
+| Restaurar un archivo del backup y compararlo con el original | Idénticos |
+
+**SSH rechaza a quien no tiene la clave:**
+
+![SSH sin clave](capturas/12-ssh-sin-password.png)
+
+**Lo que se ve del servidor desde la LAN:**
+
+![Escaneo con nmap](capturas/13-nmap-ufw.png)
+
+**Ataque simulado: los intentos y el bloqueo de `fail2ban`:**
+
+![Intentos fallidos](capturas/15-fail2ban-intentos.png)
+![IP bloqueada](capturas/14-fail2ban-ban.png)
+
+**Backup programado, y la restauración de un archivo idéntico al original:**
+
+![Backups generados por cron](capturas/17-backup-cron.png)
+![Restauración comprobada](capturas/18-restauracion-ok.png)
+
 ## Problemas y soluciones
 
 | Problema | Causa | Solución |
@@ -77,12 +120,13 @@ La LAN llega a la DMZ y recibe la respuesta, pero la DMZ no puede iniciar la con
 | El instalador de OPNsense dejó de responder al confirmar la contraseña de root | No identificada | Comprobar que el sistema ya estaba copiado al disco, apagar la VM, quitar la ISO y arrancar desde el disco. La contraseña se cambia desde la consola |
 | WAN y LAN quedaron cruzadas | OPNsense asigna las placas por orden y no sabe a qué red está conectada cada una | Reasignarlas por consola: `em0` a WAN, `em1` a LAN y `em2` a DMZ |
 | Las reglas de la DMZ aparecían como flotantes | No tenían una interfaz elegida | Asignarles la interfaz DMZ |
+| La tarea de `cron` no generaba backups y no mostraba ningún error | La ruta del script era relativa (`usr/local/...`) y `cron` la buscaba desde `/root` | Usar la ruta absoluta y probar la tarea cada 2 minutos antes de dejar el horario definitivo |
 
 ![Interfaces cruzadas](capturas/03-menu-wan-lan-cruzadas.png)
 ![Interfaces corregidas](capturas/05-tres-zonas-configuradas.png)
 
 ## Próximos pasos
 
-- [ ] Hardening de Ubuntu: SSH con llave, `ufw`, `fail2ban`, actualizaciones automáticas y backup con `cron`
+- [ ] Copiar los backups fuera del servidor, iniciando la copia desde la LAN
 - [ ] Limitar la salida de la DMZ a los puertos necesarios
 - [ ] Sumar IPv6 con las mismas reglas entre zonas
