@@ -45,6 +45,8 @@ VirtualBox 7.2 · OPNsense 26.7 · Ubuntu Server 26.04 LTS · Kali Linux 2026.3
 
 ![Reglas de la DMZ](capturas/07-reglas-dmz.png)
 
+Las reglas exportadas están en [`reglas-firewall.xml`](config/reglas-firewall.xml). En ese archivo, `opt1` es la DMZ, `opt1ip` es la IP del firewall en esa red y `(self)` son todas las IP del firewall.
+
 ### Hardening del servidor
 
 El firewall filtra lo que cruza entre redes, pero no el tráfico dentro de la misma DMZ. Por eso el servidor tiene además sus propias defensas:
@@ -58,6 +60,18 @@ El firewall filtra lo que cruza entre redes, pero no el tráfico dentro de la mi
 | Backup con `cron` | Diario, con retención de 7 días: [`backup-config.sh`](scripts/backup-config.sh) | Permite recuperar la configuración |
 
 SSH sigue en el puerto 22: solo se accede desde la LAN y con clave, así que cambiarlo no sumaría una protección real.
+
+### Backup del firewall
+
+La configuración completa se exporta desde *System → Configuration → Backups*, cifrada con AES-256. Incluye el hash de la contraseña de root y la clave privada del certificado web, así que se guarda fuera del repositorio. Acá se publica solo un extracto con las reglas.
+
+Para comprobar que el backup se puede abrir y está completo, se descifró y se comparó con una exportación sin cifrar, sin guardar el resultado en disco:
+
+```bash
+grep -vE '^----|: |^$' backup-cifrado.xml \
+  | openssl enc -d -aes-256-cbc -md sha512 -pbkdf2 -iter 100000 -a \
+  | diff -q - export-sin-cifrar.xml && echo IGUALES
+```
 
 ## Pruebas
 
@@ -93,6 +107,7 @@ La LAN llega a la DMZ y recibe la respuesta, pero la DMZ no puede iniciar la con
 | Intentos repetidos con un usuario inexistente | `fail2ban` bloquea la IP |
 | Backup programado | `cron` lo ejecuta solo |
 | Restaurar un archivo del backup y compararlo con el original | Idénticos |
+| Descifrar el backup de OPNsense y compararlo con la configuración exportada | Idénticos |
 
 **SSH rechaza a quien no tiene la clave:**
 
